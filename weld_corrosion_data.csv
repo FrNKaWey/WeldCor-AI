@@ -1,0 +1,46 @@
+Caustic_ppm,KS1_ppm,Immersion_h,Weld_Region,Corrosion_Rate_mm_y,Temperature_C,NaCl_pct,CO2_bar,Source_Table,Quality_Flag
+0,0,1,BM,0.1,50,3,1,4.1,Reported
+0,0,6,BM,0.1,50,3,1,4.1,Reported
+0,0,12,BM,0.1,50,3,1,4.1,Reported
+0,0,1,HAZ,0.2,50,3,1,4.1,Reported
+0,0,6,HAZ,0.3,50,3,1,4.1,Reported
+0,0,12,HAZ,0.4,50,3,1,4.1,Reported
+0,0,1,WM,0.3,50,3,1,4.1,Reported
+0,0,6,WM,0.3,50,3,1,4.1,Reported
+0,0,12,WM,0.4,50,3,1,4.1,Reported
+250,0,1,BM,0.1,50,3,1,4.2,Potentially invalid
+250,0,6,BM,0.1,50,3,1,4.2,Potentially invalid
+250,0,12,BM,0.1,50,3,1,4.2,Potentially invalid
+250,0,1,HAZ,0.1,50,3,1,4.2,Potentially invalid
+250,0,6,HAZ,0.1,50,3,1,4.2,Potentially invalid
+250,0,12,HAZ,0.1,50,3,1,4.2,Potentially invalid
+250,0,1,WM,0.2,50,3,1,4.2,Potentially invalid
+250,0,6,WM,0.2,50,3,1,4.2,Potentially invalid
+250,0,12,WM,0.1,50,3,1,4.2,Potentially invalid
+500,0,1,BM,0.1,50,3,1,4.3,Reported
+500,0,6,BM,0.1,50,3,1,4.3,Reported
+500,0,12,BM,0.1,50,3,1,4.3,Reported
+500,0,1,HAZ,0.1,50,3,1,4.3,Reported
+500,0,6,HAZ,0.1,50,3,1,4.3,Reported
+500,0,12,HAZ,0.1,50,3,1,4.3,Reported
+500,0,1,WM,0.2,50,3,1,4.3,Reported
+500,0,6,WM,0.2,50,3,1,4.3,Reported
+500,0,12,WM,0.2,50,3,1,4.3,Reported
+250,250,1,BM,0.01,50,3,1,4.4,Reported
+250,250,6,BM,0.1,50,3,1,4.4,Reported
+250,250,12,BM,0.1,50,3,1,4.4,Reported
+250,250,1,HAZ,0.2,50,3,1,4.4,Reported
+250,250,6,HAZ,0.1,50,3,1,4.4,Reported
+250,250,12,HAZ,0.2,50,3,1,4.4,Reported
+250,250,1,WM,0.3,50,3,1,4.4,Reported
+250,250,6,WM,0.2,50,3,1,4.4,Reported
+250,250,12,WM,0.3,50,3,1,4.4,Reported
+500,250,1,BM,0.2,50,3,1,4.5,Reported
+500,250,6,BM,0.2,50,3,1,4.5,Reported
+500,250,12,BM,0.2,50,3,1,4.5,Reported
+500,250,1,HAZ,0.3,50,3,1,4.5,Reported
+500,250,6,HAZ,0.3,50,3,1,4.5,Reported
+500,250,12,HAZ,0.3,50,3,1,4.5,Reported
+500,250,1,WM,0.6,50,3,1,4.5,Reported
+500,250,6,WM,0.6,50,3,1,4.5,Reported
+500,250,12,WM,0.6,50,3,1,4.5,Reported
