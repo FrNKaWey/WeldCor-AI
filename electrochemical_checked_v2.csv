@@ -1,0 +1,10 @@
+study,doi,source_table,pdf_page,sample,material,region,environment,temperature_C,heat_input_kJ_mm,Ecorr_V,icorr_uA_cm2,reported_CR_mm_y,reference_electrode,EW,density_g_cm3,CR_basis,weld_process,welding_speed_m_min,recalculated_CR_mm_y
+Silva et al. 2021,10.1016/j.jmrt.2021.10.009,Table 3,7,S316LAR,316L,BM,2M H2SO4 + 1.5M HCl,25.0,,-0.276,25.12,0.26,Ag/AgCl saturated KCl,25.5,8.02,Calculated from icorr,Autogenous TIG,,0.2611759600997507
+Silva et al. 2021,10.1016/j.jmrt.2021.10.009,Table 3,7,S316L04,316L,HAZ+WM,2M H2SO4 + 1.5M HCl,25.0,0.4,-0.282,39.81,0.41,Ag/AgCl saturated KCl,25.5,8.02,Calculated from icorr,Autogenous TIG,,0.41390983167082296
+Silva et al. 2021,10.1016/j.jmrt.2021.10.009,Table 3,7,S316L08,316L,HAZ+WM,2M H2SO4 + 1.5M HCl,25.0,0.8,-0.3,53.7,0.56,Ag/AgCl saturated KCl,25.5,8.02,Calculated from icorr,Autogenous TIG,,0.5583259975062345
+Silva et al. 2021,10.1016/j.jmrt.2021.10.009,Table 3,7,S316L16,316L,HAZ+WM,2M H2SO4 + 1.5M HCl,25.0,1.6,-0.276,158.49,1.65,Ag/AgCl saturated KCl,25.5,8.02,Calculated from icorr,Autogenous TIG,,1.64784147755611
+Jing et al. 2025,10.1016/j.nme.2025.101974,Table 3,5,BM,316H,BM,3.5 wt% NaCl,,,-0.26024,0.233,0.0027074,,,,Calculated from icorr,Laser,,
+Jing et al. 2025,10.1016/j.nme.2025.101974,Table 3,5,S1,316H,Weld specimen,3.5 wt% NaCl,,,-0.29995,0.313,0.0036353,,,,Calculated from icorr,Laser,1.2,
+Jing et al. 2025,10.1016/j.nme.2025.101974,Table 3,5,S2,316H,Weld specimen,3.5 wt% NaCl,,,-0.26174,0.341,0.0039659,,,,Calculated from icorr,Laser,1.4,
+Jing et al. 2025,10.1016/j.nme.2025.101974,Table 3,5,S3,316H,Weld specimen,3.5 wt% NaCl,,,-0.25399,0.12,0.0013929,,,,Calculated from icorr,Laser,1.6,
+Jing et al. 2025,10.1016/j.nme.2025.101974,Table 3,5,S4,316H,Weld specimen,3.5 wt% NaCl,,,-0.21503,0.0766,0.0008898,,,,Calculated from icorr,Laser,1.8,

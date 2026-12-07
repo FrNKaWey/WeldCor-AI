@@ -1,0 +1,5 @@
+WeldCor AI 10.0 - revised UI and dynamic controls
+Run: python -m pip install -r requirements.txt
+Then: python -m streamlit run app.py
+Model test: python test_model.py
+146 regional rows, including 15 Nofrizal self-corrosion observations (approximate graphical readings, 10 m/s from Table 8-1). No fabricated experiments. Pooled ridge model retained from V10. Controls require within-study variation for the selected grade/environment; fixed conditions are context, not sliders. Numeric ranges extend 10% of observed span subject to provisional bounds. CO2 and pH confounded in Abdurrahim; pH follows reported CO2 condition. Pressure reference is separate, not a weld correction. Atmospheric ISO predictions are general standard-metal estimates only. Missing regional measurements use exploratory pooled estimates. Study-held-out weighted MAE 0.870 vs baseline 1.013 mm/year. Not externally validated. Streamlit unavailable in build environment; UI not runtime-tested. Original data retained; final training and validation CSVs provided.

@@ -1,569 +1,122 @@
 import streamlit as st
-import pandas as pd
 import numpy as np
-from pathlib import Path
-
-from sklearn.linear_model import Ridge, LinearRegression
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.compose import TransformedTargetRegressor
-from sklearn.model_selection import (
-    LeaveOneOut, LeaveOneGroupOut, cross_val_predict
-)
-from sklearn.metrics import (
-    r2_score, mean_absolute_error, mean_squared_error
-)
-from sklearn.dummy import DummyRegressor
-
-st.set_page_config(
-    page_title="WeldCor AI",
-    page_icon="⚙️",
-    layout="wide"
-)
-
-# Website styling
-st.markdown("""
-<style>
-.stApp {
-    background-color: #0e1525;
-    color: #f1f5f9;
-}
-[data-testid="stSidebar"] {
-    background-color: #111e32;
-}
-[data-testid="stMetric"] {
-    background-color: #19283d;
-    padding: 22px;
-    border-radius: 12px;
-    border: 1px solid #334155;
-}
-[data-testid="stMetricValue"] {
-    color: #38bdf8;
-}
-.stButton > button {
-    background-color: #0369a1;
-    color: white;
-    border-radius: 8px;
-    padding: 10px 24px;
-}
-h1, h2, h3 {
-    color: #e2e8f0;
-}
-</style>
-""", unsafe_allow_html=True)
-
-
+import pandas as pd
+from dynamic import data,controls,bounds,estimate,FIELDS
+from engine import fit,REG
+from upgrade import validation,pressure_model,iso
+st.set_page_config(page_title='WeldCor AI | KFUPM',page_icon='⚙️',layout='wide')
+st.markdown('''<style>.block-container{max-width:1250px;padding-top:2.2rem} [data-testid="stMetric"]{background:#152235;border:1px solid #29445a;border-radius:14px;padding:18px} [data-testid="stSidebar"]{border-right:1px solid #29445a} h1{letter-spacing:-1.5px} .stButton button{font-weight:700;border-radius:9px}</style>''',unsafe_allow_html=True)
 @st.cache_resource
-def load_models():
-
-    folder = Path(__file__).parent
-
-    general = pd.read_csv(
-        folder / "corrosion_data.csv"
-    )
-
-    weld_all = pd.read_csv(
-        folder / "weld_corrosion_data.csv"
-    )
-
-    weld = weld_all[
-        weld_all["Quality_Flag"] == "Reported"
-    ].copy()
-
-    gf = [
-        "CO2_Partial_Pressure_MPa",
-        "Total_Pressure_MPa",
-        "Flow_Velocity_m_s",
-        "Temperature_C",
-        "Chloride_mg_L",
-        "pH"
-    ]
-
-    wf = [
-        "Caustic_ppm",
-        "KS1_ppm",
-        "Immersion_h"
-    ]
-
-    wt = weld.pivot_table(
-        index=wf,
-        columns="Weld_Region",
-        values="Corrosion_Rate_mm_y"
-    ).reset_index()
-
-    wt["HAZ_Factor"] = wt["HAZ"] / wt["BM"]
-    wt["WM_Factor"] = wt["WM"] / wt["BM"]
-
-    gm = make_pipeline(
-        StandardScaler(),
-        Ridge(alpha=1.0)
-    )
-
-    wm = TransformedTargetRegressor(
-        regressor=make_pipeline(
-            StandardScaler(),
-            Ridge(alpha=1.0)
-        ),
-        func=np.log,
-        inverse_func=np.exp
-    )
-
-    gm.fit(
-        general[gf],
-        general["Uniform_Corrosion_mm_y"]
-    )
-
-    wm.fit(
-        wt[wf],
-        wt[["HAZ_Factor", "WM_Factor"]]
-    )
-
-    return general, weld_all, wt, gf, wf, gm, wm
-
-
-general, weld, wt, gf, wf, gm, wm = load_models()
-
-# Sidebar
-st.sidebar.title("⚙️ WeldCor AI")
-st.sidebar.caption("Corrosion Intelligence Platform")
-
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Corrosion Predictor",
-        "Model Performance",
-        "Experimental Data",
-        "Methodology"
-    ]
-)
-
+def setup():
+ d=data();return d,fit(d),validation(d),pressure_model()
+d,m,v,pm=setup()
+st.sidebar.title('⚙️ WeldCor AI')
+st.sidebar.caption('Corrosion Intelligence Platform')
+page=st.sidebar.radio('Navigation',['Corrosion Predictor','Model Performance','AI Prediction Methodology','Electrochemical Calculator · ASTM G102','References'])
 st.sidebar.divider()
-st.sidebar.markdown("**KFUPM**")
-st.sidebar.caption("ME 472 – Corrosion Engineering")
-st.sidebar.caption("By Naif Almethen and Abdullah Alsaeed")
-
-
-# PAGE 1: PREDICTOR
-if page == "Corrosion Predictor":
-
-    st.title("WeldCor AI")
-
-    st.subheader(
-        "Preferential Weld Corrosion Prediction"
-    )
-
-    st.caption(
-        "AI-assisted analysis of welded carbon steel pipelines"
-    )
-
-    
-    st.divider()
-    st.header("Operating Conditions")
-
-    a, b, c = st.columns(3)
-
-    with a:
-        temperature = st.slider(
-            "Temperature (°C)", 20, 40, 30
-        )
-
-        ph = st.slider(
-            "pH", 5.0, 7.0, 6.0
-        )
-
-        co2 = st.slider(
-            "CO₂ Partial Pressure (MPa)",
-            0.05, 0.20, 0.10
-        )
-
-    with b:
-        pressure = st.slider(
-            "Total Pressure (MPa)",
-            1.0, 4.0, 2.0
-        )
-
-        chloride = st.slider(
-            "Chloride Concentration (mg/L)",
-            7000, 17000, 12000
-        )
-
-        flow = st.slider(
-            "Flow Velocity (m/s)",
-            0.5, 2.0, 1.0
-        )
-
-    with c:
-        scenarios = {
-            "No additives": (0, 0),
-            "500 ppm Caustic": (500, 0),
-            "250 ppm Caustic + 250 ppm KS-1":
-                (250, 250),
-            "500 ppm Caustic + 250 ppm KS-1":
-                (500, 250)
-        }
-
-        chemistry = st.selectbox(
-            "Chemical Environment",
-            list(scenarios.keys())
-        )
-
-        caustic, ks1 = scenarios[chemistry]
-
-        time = st.slider(
-            "Immersion Time (hours)", 1, 12, 6
-        )
-
-    st.divider()
-
-    if st.button(
-        "Predict Weld Corrosion",
-        type="primary"
-    ):
-
-        general_input = pd.DataFrame(
-            [[co2, pressure, flow,
-              temperature, chloride, ph]],
-            columns=gf
-        )
-
-        weld_input = pd.DataFrame(
-            [[caustic, ks1, time]],
-            columns=wf
-        )
-
-        base = float(
-            gm.predict(general_input)[0]
-        )
-
-        factors = wm.predict(weld_input)[0]
-
-        if base <= 0:
-            st.error(
-                "The model produced a non-positive "
-                "corrosion rate. Prediction unavailable."
-            )
-        else:
-
-            haz = base * factors[0]
-            weld_rate = base * factors[1]
-
-            rates = {
-                "Base Metal": base,
-                "Heat-Affected Zone": haz,
-                "Weld Metal": weld_rate
-            }
-
-            st.header("Estimated Corrosion Rates")
-
-            x, y, z = st.columns(3)
-
-            x.metric(
-                "Base Metal (BM)",
-                f"{base:.4f} mm/year"
-            )
-
-            y.metric(
-                "Heat-Affected Zone",
-                f"{haz:.4f} mm/year"
-            )
-
-            z.metric(
-                "Weld Metal (WM)",
-                f"{weld_rate:.4f} mm/year"
-            )
-
-            st.subheader("Weld Region Comparison")
-
-            chart = pd.DataFrame({
-                "Region": list(rates.keys()),
-                "Corrosion Rate (mm/year)":
-                    list(rates.values())
-            })
-
-            st.bar_chart(
-                chart.set_index("Region")
-            )
-
-            highest = max(rates.values())
-
-            critical = [
-                name for name, rate in rates.items()
-                if np.isclose(rate, highest)
-            ]
-
-            st.warning(
-                "Highest estimated corrosion rate: "
-                + ", ".join(critical)
-            )
-
-            st.subheader("Relative Corrosion Factors")
-
-            a, b = st.columns(2)
-
-            a.metric(
-                "HAZ / BM",
-                f"{factors[0]:.2f}x"
-            )
-
-            b.metric(
-                "WM / BM",
-                f"{factors[1]:.2f}x"
-            )
-
-            st.info(
-                "These estimates combine two separate "
-                "datasets using an unvalidated "
-                "transfer assumption."
-            )
-
-
-# PAGE 2: MODEL PERFORMANCE
-elif page == "Model Performance":
-
-    st.title("Model Performance")
-
-    st.write(
-        "Cross-validation and comparison "
-        "of regression algorithms."
-    )
-
-    if st.button("Evaluate and Compare Models"):
-
-        algorithms = {
-            "Baseline (Mean)": DummyRegressor(),
-            "Linear Regression": make_pipeline(
-                StandardScaler(),
-                LinearRegression()
-            ),
-            "Ridge Regression": make_pipeline(
-                StandardScaler(),
-                Ridge(alpha=1.0)
-            ),
-            "Random Forest": RandomForestRegressor(
-                n_estimators=200,
-                random_state=42
-            )
-        }
-
-        groups = (
-            wt["Caustic_ppm"].astype(str)
-            + "_"
-            + wt["KS1_ppm"].astype(str)
-        )
-
-        def evaluate(X, y, title, cv,
-                     groups=None, log=False):
-
-            st.subheader(title)
-
-            results = []
-            ridge_prediction = None
-
-            for name, algorithm in algorithms.items():
-
-                model = algorithm
-
-                if log and name != "Baseline (Mean)":
-                    model = TransformedTargetRegressor(
-                        regressor=algorithm,
-                        func=np.log,
-                        inverse_func=np.exp
-                    )
-
-                pred = cross_val_predict(
-                    model, X, y,
-                    cv=cv,
-                    groups=groups
-                )
-
-                results.append({
-                    "Algorithm": name,
-                    "R²": r2_score(y, pred),
-                    "MAE": mean_absolute_error(y, pred),
-                    "RMSE":
-                        mean_squared_error(y, pred)**0.5
-                })
-
-                if name == "Ridge Regression":
-                    ridge_prediction = pred
-
-            table = pd.DataFrame(results)
-
-            st.dataframe(
-                table.sort_values("RMSE").round(4),
-                hide_index=True
-            )
-
-            st.bar_chart(
-                table.set_index("Algorithm")["R²"]
-            )
-
-            st.caption(
-                "Ridge Regression: Actual vs. Predicted"
-            )
-
-            st.scatter_chart(
-                pd.DataFrame({
-                    "Actual": y.to_numpy(),
-                    "Predicted": ridge_prediction
-                }),
-                x="Actual",
-                y="Predicted"
-            )
-
-        with st.spinner("Evaluating models..."):
-
-            evaluate(
-                general[gf],
-                general["Uniform_Corrosion_mm_y"],
-                "General Corrosion",
-                LeaveOneOut()
-            )
-
-            evaluate(
-                wt[wf],
-                wt["HAZ_Factor"],
-                "HAZ Corrosion Factor",
-                LeaveOneGroupOut(),
-                groups=groups,
-                log=True
-            )
-
-            evaluate(
-                wt[wf],
-                wt["WM_Factor"],
-                "Weld Metal Corrosion Factor",
-                LeaveOneGroupOut(),
-                groups=groups,
-                log=True
-            )
-
-        st.warning(
-            "Model selection is exploratory. "
-            "The combined hybrid model has not "
-            "been independently validated."
-        )
-
-
-# PAGE 3: EXPERIMENTAL DATA
-elif page == "Experimental Data":
-
-    st.title("Experimental Database")
-
-    a, b, c = st.columns(3)
-
-    a.metric(
-        "General Corrosion Samples",
-        len(general)
-    )
-
-    b.metric(
-        "Weld Measurements",
-        len(weld)
-    )
-
-    c.metric(
-        "Weld Training Conditions",
-        len(wt)
-    )
-
-    st.subheader("General Corrosion Dataset")
-    st.dataframe(general)
-
-    st.subheader("Weld Corrosion Dataset")
-    st.dataframe(weld)
-
-    st.subheader("Derived Weld Factors")
-    st.dataframe(wt)
-
-    st.info(
-        "Questionable measurements from Table 4.2 "
-        "are excluded from model training."
-    )
-
-    st.subheader("References")
-
-    st.markdown("""
-    **General corrosion dataset**
-
-    Prediction of Internal Corrosion in Gas Gathering
-    Pipelines Using an Integrated Machine Learning
-    Approach (2026), Table 5.
-
-    https://doi.org/10.1016/j.ijoes.2026.101446
-
-    **Weld corrosion dataset**
-
-    Kan Sze Wei (2012). The Effect of Preferential
-    Weld Corrosion Study in CO2 Capture Plant at PFK.
-    Universiti Teknologi PETRONAS, Tables 4.1–4.5.
-
-    https://utpedia.utp.edu.my/5512/
-    """)
-
-
-# PAGE 4: METHODOLOGY
-elif page == "Methodology":
-
-    st.title("Model Methodology")
-
-    st.header("Hybrid Machine Learning Framework")
-
-    st.markdown("""
-    The tool combines two Ridge Regression models:
-
-    - Model 1 estimates general uniform corrosion.
-    - Model 2 estimates relative weld corrosion factors.
-    - General corrosion is used as a proxy for BM.
-    """)
-
-    st.latex(
-        r"CR_{HAZ}=CR_{BM}\times F_{HAZ}"
-    )
-
-    st.latex(
-        r"CR_{WM}=CR_{BM}\times F_{WM}"
-    )
-
-    st.header("Model Selection")
-
-    st.write("""
-    Ridge Regression was selected based on
-    exploratory cross-validation comparisons
-    against Linear Regression and Random Forest.
-
-    Log transformation was applied to weld
-    corrosion factors to reduce sensitivity
-    to large ratios.
-    """)
-
-    st.header("Scientific Limitations")
-
-    st.markdown("""
-    - Small experimental datasets.
-    - Limited predictive performance.
-    - Negative cross-validated R² for weld factors.
-    - Weld experiments were conducted at 50°C,
-      3% NaCl, 1 bar CO₂ and stagnant conditions.
-    - Transfer of weld factors to different
-      operating conditions remains unvalidated.
-    - No independent validation of the hybrid model.
-    - Not suitable for industrial design or
-      pipeline integrity decisions.
-    """)
-
-    st.header("Future Improvements")
-
-    st.markdown("""
-    - Collect additional weld-specific data.
-    - Include different steel grades.
-    - Include microstructure and filler chemistry.
-    - Validate against independent experiments.
-    """)
-
-st.divider()
-st.caption(
-    "WeldCor AI | KFUPM | ME 472 "
-    "| Academic Research Prototype"
-)
+st.sidebar.markdown('**KFUPM**')
+st.sidebar.caption('ME 472 – Corrosion Engineering')
+st.sidebar.caption('By Naif Almethen and Abdullah Alsaeed')
+if page=='References':
+ st.title('References & data provenance');st.dataframe(d[['source','grade','environment','region','rate']],hide_index=True,use_container_width=True)
+ st.markdown('**Source locations:** Huang Tables 2–3 (2014 duplicate series; not added twice); Abdurrahim Tables 16–17 pp.73–74; Kan Table 4.1; Chen Tables 1–2; McIntyre Figure 9 p.10; Elsayed Table 4 p.165; Guzman Table 7 p.14; Li Table 2 p.7; Chandra Table 7 p.20; Nofrizal Figure 8-10 p.186 and Table 8-1 p.184; ISO 9223:2012 Eq.1,4 printed p.5; Bai 2018 Fig.4 and Eq.1; Lopez-Baltazar 2025 Figs.3,6.')
+ st.caption('Original V10 regional audit retained. Graph-derived values are approximate; electrochemical equivalent rates and depth-derived rates differ in measurement basis. No synthetic records added.')
+ st.stop()
+if page=='Model Performance':
+ st.title('Model Performance')
+ st.dataframe(v,hide_index=True,use_container_width=True);st.caption('Leave-one-study-out; MAE in mm/year. No independent external validation.')
+ st.stop()
+if page=='AI Prediction Methodology':
+ st.title('AI Prediction Methodology')
+ st.caption('Experimental evidence, machine learning and corrosion engineering')
+ st.markdown('### 01 · Prediction workflow')
+ st.graphviz_chart('digraph { rankdir=TB; node [shape=box]; "Published experimental data" -> "Unit conversion and feature encoding" -> "Log-rate ridge regression" -> "BM / HAZ / WM (or NZ) predictions"; }')
+ st.write('The regional model learns from '+str(len(d))+' positive corrosion-rate records. Material family, grade, environment and weld region are encoded as categorical features. Reported operating conditions are scaled; missing numerical values are omitted with known-value indicators. Family and region interactions allow different learned responses. The model pools studies rather than retrieving a matching table row.')
+ st.markdown('### 02 · How the AI predicts')
+ st.write('Ridge regression learns from published corrosion-rate measurements and predicts a rate for each weld region under the selected conditions. The following course equations explain corrosion measurements; they are not directly evaluated by the regional regression.')
+ st.markdown('### 03 · Faraday’s law')
+ st.latex(r'm=Iat/(zF),\qquad r=ia/(zF)')
+ st.write('I: current; a: atomic weight; t: time; z: number of equivalents exchanged; F: Faraday constant; i: current density; r: mass loss per unit area per unit time.')
+ st.caption('ME 472 — Kinetics 1 and Kinetics 2: Faraday’s Law.')
+ st.markdown('### 04 · Linear polarization resistance')
+ st.latex(r'R_p=\Delta E/\Delta i')
+ st.write('The Stern–Geary approximation relates polarization resistance to corrosion current density under activation-controlled polarization.')
+ st.caption('ME 472 — Kinetics 2: DC polarization methods.')
+ st.markdown('### 05 · Tafel equations and corrosion potential')
+ st.latex(r'\eta_a=\beta_a\log(i_a/i_0),\qquad \eta_c=\beta_c\log(i_c/i_0)')
+ st.write('Tafel extrapolation to the corrosion potential is used to determine corrosion current. The slope of the potential-current density curve near E_corr gives Rp.')
+ st.caption('ME 472 — Kinetics 1: Tafel equations; Kinetics 2: Tafel extrapolation and linear polarization.')
+ st.caption('Atmospheric and CO₂ reference predictions are separate research-based calculations; see References.')
+ st.stop()
+if page=='Electrochemical Calculator · ASTM G102':
+ st.title('Electrochemical Calculator · ASTM G102')
+ st.latex(r'CR=0.00327 i_{corr} EW/\rho');a,b,c=st.columns(3);i=a.number_input('i_corr (µA/cm²)',min_value=0.,value=10.);ew=b.number_input('Equivalent weight (g/equiv)',min_value=.001,value=27.92);rho=c.number_input('Density (g/cm³)',min_value=.001,value=7.85);st.number_input('Measured E_corr (V)',value=-.5);st.metric('Equivalent corrosion rate',f'{.00327*i*ew/rho:.4f} mm/year');st.caption('E_corr is contextual, not a direct Faraday conversion input.')
+ st.divider()
+ st.subheader('Stern–Geary calculator')
+ st.latex(r'i_{corr}=\frac{\beta_a\beta_c}{2.303R_p(\beta_a+\beta_c)}')
+ x,y,z=st.columns(3)
+ ba=x.number_input('Anodic Tafel slope (mV/decade)',min_value=0.001,value=120.0)
+ bc=y.number_input('Cathodic Tafel slope magnitude (mV/decade)',min_value=0.001,value=120.0)
+ rp=z.number_input('Polarization resistance (Ω·cm²)',min_value=0.001,value=1000.0)
+ B=(ba*bc)/(2.303*(ba+bc))/1000
+ ic=B/rp*1e6
+ x,y,z=st.columns(3)
+ x.metric('Stern–Geary constant',f'{B*1000:.3f} mV')
+ y.metric('Calculated i_corr',f'{ic:.4f} µA/cm²')
+ z.metric('Equivalent corrosion rate',f'{.00327*ic*ew/rho:.4f} mm/year')
+ st.caption('Uses the equivalent weight and density above. Separate engineering calculation; does not change AI predictions.')
+ st.stop()
+st.title('WeldCor AI');st.caption('Corrosion Intelligence Platform')
+st.markdown('### 01  ·  Material & operating conditions')
+a,b=st.columns(2,gap='large')
+labels={'temperature':'Temperature (°C)','ph':'pH','salt':'NaCl concentration (wt%)','duration':'Exposure time (h)','flow':'Jet flow velocity (m/s)','inhibitor':'Inhibitor (mg/L)'}
+with a:
+ family=st.selectbox('Material',sorted(d.family.unique()),format_func=str.title)
+ grade=st.selectbox('Material grade',sorted(d[d.family==family].grade.unique()))
+ gd=d[d.grade==grade]; envs=sorted(gd.environment.unique()); envs+=['Outdoor atmosphere','Marine atmosphere'] if family!='stainless steels' else []
+ env=st.selectbox('Chemical environment',envs); air='atmosphere' in env
+ local=gd[gd.environment==env]; vals={}
+ if not air:
+  active=controls(local)
+  vals['co2']=int(st.radio('Added CO₂?',['No','Yes'],horizontal=True,key=f'{grade}:{env}:co2')=='Yes')
+  if 'oxygen' in active: vals['oxygen']=int(st.radio('Oxygen condition',['Deaerated','Aerated'],horizontal=True)=='Aerated')
+with b:
+ if air:
+  t=st.slider('Annual average temperature (°C)',-10.,40.,25.); rh=st.slider('Annual average relative humidity (%)',30.,95.,70.); sd=st.slider('Chloride deposition (mg/m²/day)',0.,600.,100.); pdp=st.slider('SO₂ deposition (mg/m²/day)',0.,100.,5.)
+ else:
+  core={'temperature':(0.,100.,25.),'ph':(0.,14.,7.),'salt':(0.,10.,3.5)}
+  for k,(low,high,default) in core.items():
+   z=local[k].dropna()
+   if k in active:
+    lo,hi=active[k]; low,high=bounds(k,lo,hi)
+   elif len(z):
+    pad={'temperature':15.,'ph':2.,'salt':2.}[k]
+    low=max(low,float(z.min())-pad); high=min(high,float(z.max())+pad)
+    if high<=low: low,high=core[k][:2]
+   default=float(z.median()) if len(z) else default
+   vals[k]=st.slider(labels[k],float(low),float(high),float(np.clip(default,low,high)),key=f'{grade}:{env}:{k}')
+  for k in active:
+   if k in ['co2','oxygen',*core]:continue
+   lo,hi=active[k]; low,high=bounds(k,lo,hi)
+   if st.checkbox('Specify '+labels[k],value=True,key=f'{grade}:{env}:{k}:enabled'):
+    vals[k]=st.slider(labels[k],float(low),float(high),float((lo+hi)/2),key=f'{grade}:{env}:{k}')
+  if vals['co2']:
+   pressure=st.slider('CO₂ partial pressure (MPa)',0.01,15.,1.,key=f'{grade}:{env}:pressure')
+   st.metric('J55 reference corrosion rate',f'{np.exp(pm.predict([[np.log1p(pressure)]])[0]):.4f} mm/year')
+   st.caption('Pressure reference only: J55 oil/brine at 65°C, total pressure 15 MPa. Does not change BM/HAZ/WM predictions for the selected material.')
+  unsupported=[labels.get(k,'Added CO₂') for k in ['temperature','ph','salt','co2'] if k not in active]
+  if unsupported:st.caption('Exploratory pooled-model inputs; local independent effects not established: '+', '.join(unsupported))
+st.divider();st.markdown('### 02  ·  Prediction')
+if st.button('Predict corrosion',type='primary',use_container_width=True):
+ if air:
+  st.metric('First-year general corrosion · ISO 9223',f'{iso(family,t,rh,pdp,sd):.5f} mm/year');st.caption('Standard-metal estimate; not grade-specific. Regional atmospheric rates are not established.')
+ else:
+  from dynamic import query
+  from engine import predict
+  q=query(local,vals); q.update(vals); p=predict(m,q); names=['Base metal (BM)','Heat-affected zone (HAZ)','Weld center (NZ)' if grade in ['AA6061','AA5086'] or 'side' in grade else 'Weld metal (WM)']
+  for c,n,x in zip(st.columns(3),names,p):c.metric(n,f'{x:.4f} mm/year')
+  st.bar_chart(pd.DataFrame({'Corrosion rate (mm/year)':p},index=names));st.write('Highest predicted rate: **'+names[int(np.argmax(p))]+'**')
+  outside=any(k in vals and not lo<=vals[k]<=hi for k,(lo,hi) in active.items()); missing=set(REG)-set(local.region)
+  if outside:st.warning('Limited extrapolation beyond observed input range; not independently validated.')
+  if missing:st.warning('Pooled estimate for unmeasured local regions: '+', '.join(sorted(missing)))
+  st.caption('Pooled log-rate ridge regression • exploratory • '+str(len(local))+' local records. Core inputs use pooled learned effects; local coverage varies.')
